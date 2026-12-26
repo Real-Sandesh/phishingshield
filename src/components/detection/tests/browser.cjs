@@ -10,7 +10,8 @@ const base = new URL(process.env.DETECTION_URL || 'http://localhost:5174/detecti
         permissions: ['clipboard-read', 'clipboard-write'],
       })
       const page = await context.newPage()
-      page.setDefaultTimeout(5000)
+      await page.route('**/api/auth/session', route => route.fulfill({ json: { configured: false, user: { name: 'Tester' }, storageId: 'test' } }))
+      page.setDefaultTimeout(12000)
       const errors = []
       page.on('pageerror', (err) => errors.push(err.message))
       page.on('request', (req) => {
@@ -19,12 +20,20 @@ const base = new URL(process.env.DETECTION_URL || 'http://localhost:5174/detecti
       })
       const click = (name) => page.getByRole('button', { name, exact: true }).click()
       const snap = async (name) => {
-        await page.evaluate(() => document.fonts.ready)
+        await page.evaluate(async () => {
+          await document.fonts.ready
+          await Promise.allSettled(
+            document
+              .getAnimations()
+              .filter((animation) => animation instanceof CSSTransition)
+              .map((animation) => animation.finished),
+          )
+        })
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, name)
         assert.doesNotMatch(await page.locator('body').innerText(), /\bAI\b/)
         if (process.env.TEMP)
           await page.screenshot({
-            path: process.env.TEMP + '/phishluma' + name + width + '.png',
+            path: process.env.TEMP + '/phishingshield' + name + width + '.png',
             fullPage: true,
           })
         if (process.env.AXE && [1440, 375].includes(width)) {
@@ -47,6 +56,7 @@ const base = new URL(process.env.DETECTION_URL || 'http://localhost:5174/detecti
       await click('Use light theme')
       await click('Scan URL')
       await page.getByRole('alert').waitFor()
+      await click('Try an example')
       await page.locator('.examples button').first().click()
       await page.keyboard.press('Enter')
       await page.locator('.verdict').waitFor()
@@ -55,22 +65,23 @@ const base = new URL(process.env.DETECTION_URL || 'http://localhost:5174/detecti
       await page.getByText('Compare domains', { exact: true }).click()
       await page.locator('#expected').fill('paypal.com')
       await page.getByText(/Different hostname/).waitFor()
-      const [file] = await Promise.all([page.waitForEvent('download'), click('Export redacted JSON')])
-      assert.match(file.suggestedFilename(), /^phishluma-.*json$/)
+      const [file] = await Promise.all([page.waitForEvent('download'), click('Download JSON')])
+      assert.match(file.suggestedFilename(), /^phishingshield-.*json$/)
       const exported = JSON.parse(require('node:fs').readFileSync(await file.path(), 'utf8'))
-      assert.doesNotMatch(JSON.stringify(exported), /verify\.example/)
-      for (const s of await page.locator('summary').all()) await s.click()
+      assert.doesNotMatch(JSON.stringify(exported), /account-review\.test/)
+      for (const s of await page.locator('.report summary').all()) await s.click()
       await snap('open')
       await click('Copy report')
       await page.getByText('Copied', { exact: true }).waitFor()
       assert.doesNotMatch(
         await page.evaluate(() => navigator.clipboard.readText()),
-        /verify\.example|\bAI\b/,
+        /account-review\.test|\bAI\b/,
       )
       await page.locator('#address').fill('https://example.org/' + 'a'.repeat(250))
       await click('Scan URL')
       await snap('long')
       await page.locator('#address').fill('http://127.0.0.1')
+      await page.locator('.liveOptions summary').click()
       await page.getByLabel('Include live checks').check()
       await click('Scan URL')
       await page.locator('.report .error').waitFor()
@@ -81,6 +92,7 @@ const base = new URL(process.env.DETECTION_URL || 'http://localhost:5174/detecti
       await snap('notes')
       for (const route of ['/email', '/sms']) {
         await page.goto(base + route)
+        await click('Try an example')
         await page.locator('.examples button').first().click()
         await click(route === '/email' ? 'Scan Email' : 'Scan SMS')
         await page.locator('.verdict').waitFor()

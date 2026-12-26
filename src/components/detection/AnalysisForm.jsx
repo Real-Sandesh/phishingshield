@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
-import { Clipboard, ArrowUpRight, LockKeyhole, LoaderCircle, X, ScanLine } from 'lucide-react'
+import { tr } from '../../i18n'
+import { useRef, useState, useEffect } from 'react'
+import { Clipboard, ArrowRight, LockKeyhole, LoaderCircle, X, ScanLine } from 'lucide-react'
 import { modes } from './modes'
-import { labels } from './analysisEngine'
+import { labels } from './riskSummary'
 import Examples from './Examples'
 import QrInput from './QrInput'
 
@@ -18,16 +19,33 @@ export default function AnalysisForm({
   show,
 }) {
   const [value, setValue] = useState('')
+  const [reading, setReading] = useState(false)
+  const [qrKey, resetQr] = useState(0)
   const [online, setLive] = useState(false)
+  if (online && isPrivate) setLive(false)
+  const [connected, setConnected] = useState(navigator.onLine)
   useEffect(() => {
-    if (isPrivate) setLive(false)
-  }, [isPrivate])
-  const live = !isPrivate && online && !qr
+    const change = () => {
+      setConnected(navigator.onLine)
+      if (!navigator.onLine) setLive(false)
+    }
+    window.addEventListener('online', change)
+    window.addEventListener('offline', change)
+    return () => {
+      window.removeEventListener('online', change)
+      window.removeEventListener('offline', change)
+    }
+  }, [])
+  const live = connected && !isPrivate && online && !qr
   const [error, setError] = useState('')
   const field = useRef(null)
   const { label, placeholder, Icon } = modes[type]
   const Field = type === 'url' ? 'input' : 'textarea'
-  function edit(text) {
+  function edit(text, fromImage = false) {
+    if (qr && !fromImage) {
+      resetQr((n) => n + 1)
+      setReading(false)
+    }
     setLive(false)
     setValue(text)
     invalidate()
@@ -40,7 +58,7 @@ export default function AnalysisForm({
   }
   async function submit(e) {
     e.preventDefault()
-    if (busy) return
+    if (busy || reading) return
     setError('')
     try {
       await inspect(value, live)
@@ -70,15 +88,18 @@ export default function AnalysisForm({
   return (
     <>
       <form className="scanner" onSubmit={submit} aria-busy={busy}>
-        {qr && <QrInput load={choose} disabled={busy} />}
+        {qr && (
+          <QrInput key={qrKey} load={(url) => edit(url, true)} disabled={busy} setReading={setReading} />
+        )}
         <label className="sr-only" htmlFor="address">
-          {qr ? 'Decoded URL' : label}
+          {tr(qr ? 'Decoded URL' : label)}
         </label>
         <div className={'entry ' + type}>
           <div className="field">
             <Icon size={20} />
             <Field
               id="address"
+              maxLength={type==="url"?4097:30001}
               ref={field}
               rows={5}
               dir="ltr"
@@ -86,9 +107,9 @@ export default function AnalysisForm({
               autoComplete="off"
               autoCapitalize="off"
               spellCheck={false}
-              readOnly={busy}
+              readOnly={busy || reading}
               inputMode={type === 'url' ? 'url' : 'text'}
-              placeholder={qr ? 'Decoded link' : type === 'url' ? 'Paste a URL to scan' : placeholder}
+              placeholder={tr(qr ? 'Decoded link' : type === 'url' ? 'Paste a URL here' : placeholder)}
               aria-invalid={!!error}
               aria-describedby={error ? 'input-error' : undefined}
               onChange={(e) => edit(e.target.value)}
@@ -108,7 +129,7 @@ export default function AnalysisForm({
                 type="button"
                 className="paste"
                 disabled={busy}
-                aria-label="Clear input"
+                aria-label={tr('Clear input')}
                 onClick={() => {
                   edit('')
                   field.current.focus()
@@ -117,68 +138,72 @@ export default function AnalysisForm({
                 <X size={17} />
               </button>
             ) : (
-              <button type="button" className="paste" onClick={readClipboard}>
+              <button type="button" className="paste" disabled={reading} onClick={readClipboard}>
                 <Clipboard size={15} />
-                Paste
+                {tr('Paste')}
               </button>
             )}
           </div>
-          <button className="primary" disabled={busy}>
+          <button className="primary" disabled={busy || reading || (qr && !value.trim())}>
             {busy ? (
               <>
                 <LoaderCircle className="spin" size={18} />
-                Checking…
+                {tr('Checking…')}
               </>
             ) : (
               <>
-                Scan {labels[type]}
-                <ArrowUpRight size={19} />
+                {tr('Scan ' + labels[type])}
+                <ArrowRight size={18} />
               </>
             )}
           </button>
         </div>
         {error && (
           <p className="error" role="alert" id="input-error">
-            {error}
+            {tr(error)}
           </p>
         )}
         <div className="settings">
           <span>
             <LockKeyhole size={15} />
-            {live
-              ? 'Online scan selected'
-              : isPrivate
-                ? 'Private scan · No history'
-                : 'Local scan · Stays on this device'}
+            {tr(
+              live
+                ? 'Online scan selected'
+                : isPrivate
+                  ? 'Private · No history'
+                  : 'Stays on this device',
+            )}
           </span>
           {type === 'url' && !isPrivate && !qr && (
-            <label>
-              <ScanLine size={16} />
-              Include live checks
-              <input
-                type="checkbox"
-                checked={live}
-                disabled={busy}
-                onChange={() => {
-                  setLive(!live)
-                  invalidate()
-                }}
-              />
-            </label>
+            <details className="liveOptions">
+              <summary>{tr(live ? 'Live checks on' : 'Live checks')}</summary>
+              <p>
+                {tr(
+                  'The server visits this URL and follows redirects. Cloudflare receives eligible hostnames. Configured reputation providers may receive public URLs. Never submit private links. Live reports are excluded from history.',
+                )}
+              </p>
+              <label>
+                <ScanLine size={16} />
+                {tr('Include live checks')}
+                <input
+                  type="checkbox"
+                  checked={live}
+                  disabled={busy || !connected}
+                  onChange={() => {
+                    setLive(!live)
+                    invalidate()
+                  }}
+                />
+              </label>
+            </details>
           )}
         </div>
-        {live && (
-          <p className="consent">
-            The server visits this public URL and follows redirects. Cloudflare receives eligible
-            hostnames. Eligible URLs may be shared with configured reputation services. Use public links
-            only. This report won’t enter history.
-          </p>
-        )}
+        {!connected && <p role="status">{tr('Offline. Local checks are available.')}</p>}
         {busy && (
           <p role="status">
-            Checking the domain, redirects and page content…{' '}
+            {tr('Checking the domain, redirects and page content…')}{' '}
             <button type="button" onClick={cancel}>
-              Cancel
+              {tr('Cancel')}
             </button>
           </p>
         )}

@@ -1,13 +1,14 @@
+import { tr } from '../../i18n'
 export default function Findings({ findings }) {
-  if (!findings.length) return <p>No matching signals.</p>
+  if (!findings.length) return <p>{tr('No matching signals.')}</p>
   return (
     <dl>
       {findings.map((f) => (
         <div key={f.id}>
           <dt>
-            {f.title} (+{f.weight})
+            {tr(f.title)} (+{tr(f.weight)})
           </dt>
-          <dd>{f.detail}</dd>
+          <dd>{tr(f.detail)}</dd>
         </div>
       ))}
     </dl>

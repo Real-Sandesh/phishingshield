@@ -1,14 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 104" fill="none" role="img" aria-label="PhishingShield">
   <defs>
-    <linearGradient id="shield" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#60A5FA"/>
-      <stop offset="1" stop-color="#2563EB"/>
+    <linearGradient id="crest" x1="12" y1="11" x2="77" y2="58" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#47edee"/><stop offset=".43" stop-color="#22b8fc"/><stop offset="1" stop-color="#4265fb"/>
     </linearGradient>
-    <linearGradient id="check" x1="8" y1="8" x2="24" y2="24" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#22D3EE"/>
-      <stop offset="1" stop-color="#3B82F6"/>
+    <linearGradient id="stem" x1="16" y1="15" x2="22" y2="83" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1676db"/><stop offset=".48" stop-color="#2a9afd"/><stop offset="1" stop-color="#4056eb"/>
+    </linearGradient>
+    <linearGradient id="fold" x1="87" y1="41" x2="39" y2="96" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#2bc5ff"/><stop offset=".52" stop-color="#446fff"/><stop offset="1" stop-color="#6d4cf6"/>
     </linearGradient>
   </defs>
-  <path d="M16 2 L28 6 L28 16 C28 23 22 28 16 30 C10 28 4 23 4 16 L4 6 Z" fill="url(#shield)" stroke="rgba(255,255,255,0.15)" stroke-width="0.5"/>
-  <path d="M11 16 L14.5 19.5 L21 13" stroke="url(#check)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <path fill="url(#stem)" d="M6 17 26 24V83C13 70 6 56 6 38Z"/>
+  <path fill="url(#crest)" d="M6 17 47 2Q48 1.6 49 2L90 17C87 44 68 61 35 66V48C51 45 62 39 67 28L48 21 26 29Z"/>
+  <path fill="url(#fold)" d="M35 75C62 71 79 59 90 40 89 67 72 87 48 102L35 92Z"/>
+  <path fill="#fff" opacity=".2" d="M6 17 48 2 90 17 48 5Z"/>
 </svg>

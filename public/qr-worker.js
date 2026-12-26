@@ -1,23 +1,29 @@
 /* global importScripts, jsQR */
 importScripts('/vendor/jsQR.js')
-self.onmessage = async ({ data: file }) => {
-  let image
+self.onmessage = ({ data: frame }) => {
   try {
-    if (!['image/png', 'image/jpeg'].includes(file.type) || file.size > 5242880) throw Error()
-    image = await createImageBitmap(file)
-    if (image.width * image.height > 16000000) throw Error()
-    const scale = Math.min(1, 1600 / Math.max(image.width, image.height))
-    const width = Math.round(image.width * scale),
-      height = Math.round(image.height * scale)
-    const context = new OffscreenCanvas(width, height).getContext('2d')
-    context.fillStyle = 'white'
-    context.fillRect(0, 0, width, height)
-    context.drawImage(image, 0, 0, width, height)
-    const code = jsQR(context.getImageData(0, 0, width, height).data, width, height)
-    self.postMessage({ text: code?.data || '' })
+    const { width, height, data } = frame
+    let code = jsQR(data, width, height)
+    // A second scale helps with large screenshots and noisy camera images.
+    if (!code && Math.max(width, height) > 600) {
+      const w = Math.floor(width / 2),
+        h = Math.floor(height / 2)
+      const small = new Uint8ClampedArray(w * h * 4)
+      for (let y = 0; y < h; y++)
+        for (let x = 0; x < w; x++) {
+          const i = (y * 2 * width + x * 2) * 4,
+            j = (y * w + x) * 4
+          for (let c = 0; c < 3; c++) {
+            const top = i + c,
+              bottom = top + width * 4
+            small[j + c] = (data[top] + data[top + 4] + data[bottom] + data[bottom + 4]) / 4
+          }
+          small[j + 3] = 255
+        }
+      code = jsQR(small, w, h)
+    }
+    self.postMessage({ found: Boolean(code), text: code?.data || '' })
   } catch {
     self.postMessage({ error: true })
-  } finally {
-    image?.close()
   }
 }

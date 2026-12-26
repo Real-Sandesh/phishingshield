@@ -1,6 +1,8 @@
-import { summarize } from './analysisEngine.js'
-const key = 'phishingshield.detection.v1'
-export function readHistory() {
+import { summarize } from './riskSummary.js'
+import { historyKey } from './storage.js'
+export function readHistory(owner) {
+  if (!owner) return []
+  const key = historyKey(owner)
   try {
     const raw = localStorage.getItem(key) || '[]'
     if (raw.length > 12000) return []
@@ -15,7 +17,9 @@ export function readHistory() {
     return []
   }
 }
-export function saveHistory(rows) {
+export function saveHistory(owner, rows) {
+  if (!owner) return false
+  const key = historyKey(owner)
   try {
     if (!rows.length) localStorage.removeItem(key)
     else
@@ -30,12 +34,5 @@ export function saveHistory(rows) {
     return true
   } catch {
     return false
-  }
-}
-export function privateDefault() {
-  try {
-    return localStorage.getItem('phishingshield.private') === 'true'
-  } catch {
-    return true
   }
 }

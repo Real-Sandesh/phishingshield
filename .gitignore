@@ -23,6 +23,34 @@ dist-ssr
 *.sln
 *.sw?
 
+# Keep all environment files private.
 .env
 .env.*
-.env.example
+
+# Private account database and SQLite journals
+/server/data/
+*.sqlite*
+
+.vercel/
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.crt
+*.bak
+*.dump
+*.sql.gz
+.aws/
+.ssh/
+.npmrc
+*.db*
+*.sql
+*.zip
+*credentials*.json
+client_secret*.json
+*.tmp
+coverage/
+playwright-report/
+test-results/

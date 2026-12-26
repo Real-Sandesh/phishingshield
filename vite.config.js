@@ -28,6 +28,16 @@ export default defineConfig({
       },
     },
   ],
-  server: { proxy: { '/api/check-url': 'http://127.0.0.1:8791' } },
-  preview: { headers, proxy: { '/api/check-url': 'http://127.0.0.1:8791' } },
+  server: {
+    headers: {
+      'X-Frame-Options': 'DENY',
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'no-referrer',
+      'Permissions-Policy': headers['Permissions-Policy'],
+    },
+    watch: { ignored: ['**/server/data/**'] },
+    fs: { deny: ['**/*.sqlite*', '.env', '.env.*', '*.{crt,pem,key}', '**/.git/**', '**/server/**'] },
+    proxy: { '/api': 'http://127.0.0.1:8791' },
+  },
+  preview: { headers, proxy: { '/api': 'http://127.0.0.1:8791' } },
 })

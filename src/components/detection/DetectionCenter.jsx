@@ -1,18 +1,12 @@
+import { tr } from '../../i18n'
 import { useRef, useState, useEffect } from 'react'
 import { readHistory, saveHistory } from './history'
 import { analyze } from './analysisEngine'
 import AnalysisForm from './AnalysisForm'
 import RiskResults from './RiskResults'
-import RecentAnalyses from './RecentAnalyses'
-import './detection.css'
 
-export default function DetectionCenter({
-  type = 'url',
-  qr = false,
-  historyView = false,
-  isPrivate = false,
-}) {
-  const [history, setHistory] = useState(readHistory)
+export default function DetectionCenter({ owner, type = 'url', qr = false, isPrivate = false }) {
+  const history = readHistory(owner)
   const [result, setResult] = useState(null)
   const [storageError, setStorageError] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -29,9 +23,8 @@ export default function DetectionCenter({
     }
   }, [result])
   function update(rows) {
-    const saved = saveHistory(rows)
+    const saved = saveHistory(owner, rows)
     setStorageError(!saved)
-    setHistory(saved ? rows : readHistory())
   }
   async function inspect(value, live) {
     const local = { ...analyze(type, value), time: Date.now() }
@@ -89,36 +82,33 @@ export default function DetectionCenter({
         current.current = null
       }
     }
-    if (!isPrivate && !live) {
+    if (owner && !isPrivate && !live) {
       const { time, findings, score, level } = local
-      update([{ type, time, findings, score, level }, ...readHistory()].slice(0, 6))
+      update([{ type, time, findings, score, level }, ...readHistory(owner)].slice(0, 6))
     }
     setResult(next)
   }
   return (
     <>
-      {historyView ? (
-        <section className="history">
-          <h1>Scan history</h1>
-          <p>Last six local reports on this device. Original inputs are omitted.</p>
-          {result ? (
-            <button onClick={() => setResult(null)}>Back to history</button>
-          ) : (
-            <RecentAnalyses history={history} show={setResult} clear={() => update([])} />
-          )}
-        </section>
-      ) : (
-        <AnalysisForm
-          {...{ type, qr, inspect, busy, isPrivate, history, show: setResult }}
-          hasResult={!!result}
-          cancel={() => current.current?.abort()}
-          invalidate={() => setResult(null)}
-        />
-      )}
-      {storageError && <p role="alert">Could not change the history on this device.</p>}
+      <AnalysisForm
+        {...{ type, qr, inspect, busy, isPrivate, history, show: setResult }}
+        hasResult={!!result}
+        cancel={() => current.current?.abort()}
+        invalidate={() => setResult(null)}
+      />
+      {storageError && <p role="alert">{tr('Could not change the history on this device.')}</p>}
       {result && (
         <div ref={report} tabIndex={-1} className="report-anchor">
-          <RiskResults key={result.time} result={result} />
+          <RiskResults
+            reset={() => {
+              setResult(null)
+              const input = document.getElementById('address')
+              input?.focus()
+              input?.select()
+            }}
+            key={result.time}
+            result={result}
+          />
         </div>
       )}
     </>

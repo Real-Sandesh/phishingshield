@@ -119,7 +119,7 @@ test('HTTP handler enforces consent and cache limits locally', async (t) => {
   const app = createApi(async (url) => {
     calls++
     return { finalUrl: url, redirectChain: [] }
-  })
+  },null)
   await new Promise((resolve) => app.listen(0, '127.0.0.1', resolve))
   t.after(() => app.close())
   async function send(url, consent = true) {

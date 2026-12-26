@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import { AlertCircle, CheckCircle2, XCircle } from 'lucide-react'
 import { disclaimer } from './detection/analysisEngine'
 export default function RiskResultsDisplay({ riskLevel, score }) {
@@ -8,14 +9,14 @@ export default function RiskResultsDisplay({ riskLevel, score }) {
     score < 0 ||
     score > 100
   )
-    return <p>No report available.</p>
+    return <p>{tr('No report available.')}</p>
   return (
     <section className="sheet p-5">
       <h2 className={'flex items-center gap-2 pg-' + riskLevel}>
         <Icon />
-        {riskLevel} risk · {score}/100
+        {tr(riskLevel)} {tr('risk ·')} {score}/100
       </h2>
-      <p>{disclaimer}</p>
+      <p>{tr(disclaimer)}</p>
     </section>
   )
 }

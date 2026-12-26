@@ -1,6 +1,8 @@
+import { tr } from '../../i18n'
 import { useState } from 'react'
 import { analyze } from './analysisEngine'
 import Findings from './Findings'
+import { urlSamples } from './modes'
 export default function Batch() {
   const [input, setInput] = useState('')
   const [rows, setRows] = useState([])
@@ -28,18 +30,19 @@ export default function Batch() {
   const ordered = sort ? [...rows].sort((a, b) => b.score - a.score) : rows
   return (
     <section className="pg">
-      <h1>Batch URL check</h1>
-      <p className="lede">Compare up to 25 links locally. Batch reports are never saved.</p>
       {!rows.length ? (
         <form onSubmit={run}>
-          <label htmlFor="urls">One URL per line</label>
+          <div className="row">
+            <label htmlFor="urls">{tr('One URL per line')}</label>
+            <span>{input.split(/\r?\n/).filter((line) => line.trim()).length} / 25</span>
+          </div>
           <textarea
             id="urls"
             rows={8}
             dir="ltr"
             spellCheck={false}
             autoComplete="off"
-            placeholder={'https://example.org\nhttps://bank.verify.example/login'}
+            placeholder={[urlSamples['Nepal Rastra Bank'], urlSamples['Google Help']].join('\n')}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
@@ -48,31 +51,27 @@ export default function Batch() {
           />
           {error && (
             <p role="alert" className="pg-danger">
-              {error}
+              {tr(error)}
             </p>
           )}
           <div className="actions">
             <button
               type="button"
-              onClick={() =>
-                setInput(
-                  'https://example.org\nhttp://paypal.com.verify.example/login\nhttps://bit.ly/demo-only',
-                )
-              }
+              onClick={() => setInput(Object.values(urlSamples).join('\n'))}
             >
-              Load examples
+              {tr('Load examples')}
             </button>
-            <button className="primary">Scan links</button>
+            <button className="primary">{tr('Scan links')}</button>
           </div>
         </form>
       ) : (
         <>
           <div className="spread filters">
             <button className="text-link" onClick={() => setRows([])}>
-              Edit URLs
+              {tr('Edit URLs')}
             </button>
             <button className="text-link" onClick={() => setSort(!sort)}>
-              {sort ? 'Restore input order' : 'Highest risk first'}
+              {tr(sort ? 'Restore input order' : 'Highest risk first')}
             </button>
             <button
               className="text-link"
@@ -81,22 +80,22 @@ export default function Batch() {
                 setInput('')
               }}
             >
-              Clear all
+              {tr('Clear all')}
             </button>
           </div>
           <div>
             {ordered.map((row) =>
               row.error ? (
                 <p className="pg-danger p-5" key={row.line}>
-                  Line {row.line} · Invalid or oversized URL
+                  {tr('Line')} {row.line} {tr('· Invalid or oversized URL')}
                 </p>
               ) : (
                 <details key={row.line}>
                   <summary>
                     <span className={'pg-' + row.level.toLowerCase()}>
-                      {row.level} · {row.score}/100{' — '}
+                      {tr(row.level)} · {row.score}/100{tr(' — ')}
                     </span>
-                    Line {row.line} · <bdi>{row.parsed.host}</bdi>
+                    {tr('Line')} {row.line} · <bdi>{row.parsed.host}</bdi>
                   </summary>
                   <div>
                     <Findings findings={row.findings} />
@@ -107,7 +106,6 @@ export default function Batch() {
           </div>
         </>
       )}
-      <p className="muted">These checks can miss threats. Verify the source independently.</p>
     </section>
   )
 }

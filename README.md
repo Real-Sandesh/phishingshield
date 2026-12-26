@@ -1,57 +1,189 @@
 # PhishingShield
 
-React and Vite provide a local phishing scanner. The optional Node API adds public URL inspection. Use Node 24 and npm. No provider keys are required for the local engine, DNS, RDAP, TLS or static HTML checks.
+PhishingShield checks links, emails, SMS messages, and QR codes for signs of phishing. It explains the warning signs, suggests what to do next, and lets you practice recognizing similar scams in English or Nepali.
 
-Live checks use the free Cloudflare malware-filtering DNS over HTTPS endpoint without a key. Only eligible hostnames go to that resolver. A blocking address is a warning, and DNS failures are neutral. Only root URLs without query strings are cached.
+**Local scans run in your browser.** You can try the scanner, Academy, and simulations without an account or API keys.
 
-## Scanner tools
+[Quick start](#quick-start) · [Privacy](#privacy-and-history) · [Configuration](#configuration) · [Testing](#verification) · [Deployment](#deployment) · [Security](SECURITY.md)
 
-- Use Ctrl+K or Cmd+K to open commands and / to focus the scanner.
-- QR images stay in a local worker using jsQR 1.4.0 (license in public/vendor/jsQR-LICENSE.txt). Review the decoded HTTP(S) address before scanning. Live checks are opt-in.
-- Compare domains checks hostname boundaries against a domain you enter. It cannot establish ownership.
-- Copy a report or download JSON without the original submission. Private mode skips history. Theme preferences persist locally.
-- Existing browser storage keys and the PHISHGUARD_ORIGIN setting remain compatible with earlier versions.
+## Quick start
 
-## Local setup
+Install **Node.js 24.x** and **npm**. From the repository root, run
 
-From the repository root, run these commands in PowerShell.
-
-```powershell
-npm.cmd ci
-npm.cmd ci --prefix server
-npm.cmd --prefix server start
+```sh
+npm ci
+npm run dev
 ```
 
-In a second terminal run `npm.cmd run dev -- --port 5174`. Open http://localhost:5174. The server binds to 127.0.0.1:8791. Vite development and preview proxy /api/check-url. To use local checks only, start Vite without the service. The frontend build remains `npm.cmd run build` and deploys from dist.
+Open [localhost:5174](http://localhost:5174/). The development command starts the Vite frontend and the Node API together. Vite forwards requests under `/api` to `127.0.0.1:8791`. Stop both with **Ctrl+C**.
 
-For optional feeds copy .env.example to .env in the repository root and edit it locally. Restart the API after changes. Never prefix keys with VITE_. Use an exact PHISHGUARD_ORIGIN list for your frontend. Configure only services whose licensing and privacy terms apply to your deployment.
+On Windows, use `npm.cmd` in place of `npm` if PowerShell blocks the npm script.
 
-- [Google Safe Browsing v5](https://developers.google.com/safe-browsing/reference/rest/v5/urls/search) uses GOOGLE_SAFE_BROWSING_API_KEY for URL lookups. Check Google’s non-commercial usage and warning requirements before release.
-- [URLhaus](https://urlhaus.abuse.ch/api/) requires URLHAUS_AUTH_KEY.
-- [VirusTotal](https://docs.virustotal.com/reference/url-info) reads existing reports using VIRUSTOTAL_API_KEY or the legacy VT_API_KEY. The server limits these attempts to four per minute per process. No scans are submitted.
+### Try your first scan
 
-## What is sent
+1. Open **Try an example** and select **Mock sign-in**.
+2. Choose **Scan URL**. Leave live checks off.
+3. Expand **URL Heuristics** and **Compare domains**. Enter `paypal.com` to compare it with the sample hostname.
 
-Local checks, messages, and batches never contact the inspected destination. Private mode skips local history and disables live inspection. Saved history contains up to six sets of finding IDs, timestamps and input types. Pasted content is excluded.
+The sample starts with `paypal.com`, but the host ends in `account-review.test`. The familiar name is a subdomain. The report also flags the unencrypted connection. Try the **PayPal** example next and compare the two reports.
 
-Selecting **Include live checks** and scanning sends a public web address to the server. The site and redirects can record the server request. Do not send confidential URLs, access tokens or links that trigger actions. Eligible original and final URLs may be sent to configured intelligence providers. Query-bearing addresses, IP hosts and restricted names are excluded from feed lookups. DNS and domain registration requests can disclose hostnames. The in-memory report cache holds up to 100 successful reports for 60 seconds and skips query-bearing chains. Live reports never enter browser history.
+<p align="center">
+  <img src="docs/scan-report.png" width="640" alt="PhishingShield scores the fictional sign-in link 95 out of 100 and flags a misleading subdomain, possible impersonation, and unencrypted HTTP.">
+</p>
 
-## API
+## Explore the app
 
-POST /api/check-url with Content-Type application/json and body `{"url":"https://example.org/","consent":true}`. See server/types.d.ts for the response contract. Unavailable evidence returns info checks. An incomplete chain has a null finalUrl. Confidence indicates coverage, not a probability. Weights are heuristic, not statistically calibrated. Maximum score 100. Low 0–29, medium 30–59, high 60–100. Positive list results enforce a minimum of 85. One VirusTotal flag alone is treated as uncertain.
+| Tool | What you can do |
+| --- | --- |
+| **Scanner** | Analyze a URL, email, or SMS. Decode a QR image locally and review its destination before scanning. Check a list of URLs in Batch. |
+| **Reports** | Inspect individual findings, compare hostnames, and review redirects. Copy a summary or download redacted JSON. |
+| **Academy** | Work through eight lessons, three quizzes, and five scenarios. Follow a report directly to a related lesson. |
+| **Simulation Lab** | Compare a message with an official address in **Spot the signs**, or run a fictional sign-in exercise across two browser tabs. |
+| **Dashboard and History** | Review saved scans, track progress, and find the next activity. Search or delete individual records. |
+| **Settings** | Switch between English and Nepali, choose a theme, enable private scans, or manage saved data. |
 
-The server restricts schemes and ports, rejects credentials and special-use destinations, validates A and AAAA answers, connects to the validated IP with the original TLS identity, and repeats checks on each redirect. It follows at most eight HTTP redirects. No scripts, frames, refresh directives, form submissions or subresources are executed. Only static HTML up to 256 KiB is inspected. Limits include 5 seconds per outbound request, a 14-second shared abort signal, 12 requests per minute per socket address and six active scans per process. Domain registration may describe the hosting service. Missing mail records carry no score penalty.
+Press **Ctrl+K** or **⌘K** to open commands. Press **/** to focus the scanner.
 
-## Deployment
+### How to read a score
 
-Serve the existing dist folder with HTTPS and SPA fallback. To enable live checks, run the API on a dedicated isolated host and reverse proxy only POST /api/check-url on the same origin before the SPA fallback. Keep keys and .env outside the static root. Apply public/_headers at the web server. Restrict egress to approved DNS and public HTTP(S), deny internal networks and metadata at the firewall, run without cloud credentials, disable URL and body logging, and add authentication, abuse controls, provider budgets and shared per-user quotas at the gateway. The built-in counters are process-local and intentionally ignore forwarded IP headers. A reverse proxy may collapse all clients into one quota. Do not expose Vite as a production server.
+| Score | Result | Suggested next step |
+| --- | --- | --- |
+| 0–29 | Low risk | Confirm the sender and destination before sharing sensitive information. |
+| 30–59 | Suspicious | Review the findings and verify the request through a separate channel. |
+| 60–100 | High risk | Avoid the link. Open the official app or use a trusted bookmark. |
+
+The scanner adds points for distinct warning signs and caps the result at 100. A score of 95 does **not** mean a 95% probability of phishing. A low score can miss threats. Live-check confidence describes how much evidence was available.
+
+### Practice safely
+
+The **Two VMs** exercise uses browser panels that share the same origin. They do not provide operating-system isolation. Choose **Use demo account** or enter only fictional details. The participant tab sends scripted actions to the other panel. Practice field values stay in the participant tab.
+
+Official addresses appear as text. Fictional phishing destinations use reserved `.test` hosts. The round resets when you leave or start over, and the session score clears on reload.
+
+## Privacy and history
+
+| Mode | What happens to your data |
+| --- | --- |
+| **Local scan** | The browser analyzes the input without contacting the destination. QR images, messages, and batches stay on the device. |
+| **Live URL check** | Choosing **Include live checks** sends a public URL to the backend. The destination and redirects can see the request. DNS, domain registration, and configured reputation services may receive eligible addresses or hostnames. |
+| **Guest** | Scan history and Academy attempts are not saved. Theme, language, and private scan preferences apply to the browser. |
+| **Signed in** | This browser keeps Academy records and the six most recent eligible local scans for the account. Scan records contain finding IDs, timestamps, and input types. Original submissions, batches, and live reports are excluded. |
+| **Private scans** | Live checks and new scan records are disabled. Signed-in Academy progress still saves. |
+
+**Keep confidential URLs, reset links, and access tokens out of live checks.** Live inspections can follow redirects. The server briefly caches eligible root-only reports for up to 60 seconds.
+
+Signing out hides saved activity until the same account returns. History does not sync across devices. Anyone with access to the browser’s storage can inspect local records. On a shared computer, use a separate browser profile or clear your data in **Settings** before signing out.
+
+## Configuration
+
+Only one local configuration file is used. Create `.env` in the repository root if you need custom settings. Add only missing entries to an existing file and restart the server after changes.
+
+```dotenv
+APP_ORIGIN=http://localhost:5174
+PHISHGUARD_ORIGIN=http://localhost:5174
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+GOOGLE_SAFE_BROWSING_API_KEY=
+URLHAUS_AUTH_KEY=
+VIRUSTOTAL_API_KEY=
+# Legacy VirusTotal alias. Leave blank when using VIRUSTOTAL_API_KEY.
+VT_API_KEY=
+```
+
+- **Origins** — `APP_ORIGIN` is the exact frontend origin without a trailing slash. Omit `PHISHGUARD_ORIGIN` to use that origin, or specify a comma-separated list of frontend origins for live checks.
+- **Google sign-in** — Set both Google client credentials on the backend. Local username and password accounts work without them.
+- **Optional reputation services** — [Google Safe Browsing](https://developers.google.com/safe-browsing/reference/rest/v5/urls/search), [URLhaus](https://urlhaus.abuse.ch/api/), and [VirusTotal](https://docs.virustotal.com/reference/url-info) use separate keys. Review each provider’s terms before enabling it. DNS, RDAP, TLS, and static page inspection work without these keys.
+
+Git ignores `.env` files and `server/data/`. Keep credentials out of browser code and variables prefixed with `VITE_`.
+
+<details>
+<summary><strong>Google OAuth and account storage</strong></summary>
+
+1. Configure a web application client in [Google Cloud](https://console.cloud.google.com/auth/clients).
+2. Use `http://localhost:5174` as the local origin. Register `http://localhost:5174/api/auth/google/callback` as the redirect URI.
+3. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in the private root `.env`. Restart the server and open [Sign in](http://localhost:5174/login).
+4. For production, use the public HTTPS frontend origin and register its exact `/api/auth/google/callback` URL.
+
+The Node API exchanges the authorization code using PKCE and verifies the ID token. Google identities and local accounts remain separate. Local registration requires a 15–128 character passphrase. Local password recovery is unavailable.
+
+SQLite stores profiles and salted scrypt password verifiers in `server/data/accounts.sqlite`. The database persists across restarts. Sessions expire after eight hours or when the API restarts. Only run `npm run accounts` in a private terminal because it displays user profiles.
+
+</details>
+
+## Development
+
+The frontend uses React, React Router, and Vite. The backend uses Node’s HTTP server, SQLite, and the Google authentication library.
+
+| Location | Responsibility |
+| --- | --- |
+| [src/App.jsx](src/App.jsx) | Routing, navigation, preferences, and account-scoped state |
+| [src/components/detection](src/components/detection) | Scanner, domain analysis, QR input, scoring, and reports |
+| [src/academy](src/academy) · [src/simulation](src/simulation) | Lessons, quizzes, progress, and interactive training |
+| [server](server) | Authentication, SQLite, live inspection, and API tests |
+| [api](api) · [vercel.json](vercel.json) | Vercel functions, security headers, and routing |
+| [public](public) | Static assets, QR worker, and [jsQR license](public/vendor/jsQR-LICENSE.txt) |
+
+### Live inspection API
+
+`POST /api/check-url` accepts JSON with a public HTTP or HTTPS URL and explicit consent.
+
+```json
+{
+  "url": "https://www.nrb.org.np/",
+  "consent": true
+}
+```
+
+See [server/types.d.ts](server/types.d.ts) for the response contract. The server validates DNS answers, connects to a validated address, and rechecks each redirect. It inspects up to 256 KiB of static HTML without executing page scripts or submitting forms.
+
+The handler allows up to eight redirects, six simultaneous inspections per process, and 12 requests per minute per socket address. Outbound requests have a five-second timeout and share a 14-second inspection deadline. A reverse proxy can cause multiple clients to share a limit.
 
 ## Verification
 
-```powershell
-npm.cmd run build
-npm.cmd run lint
-node --test server/*.test.js src/components/detection/tests/*.test.js
+Run these checks from the repository root.
+
+```sh
+npm run verify
+npm run test:production
+npm audit
 ```
 
-Set QR_TEST=true with qrcode on NODE_PATH to generate a local fixture. Set REQUIRE_API=true to verify server rejection of loopback URLs. Browser checks require Chrome and playwright-core on NODE_PATH. Set DETECTION_URL to the local site, set AXE=true with axe-core available for accessibility checks, then run `node src/components/detection/tests/browser.cjs`. Tests use fixtures for the reputation providers, HTML, DNS blocking and redirect cases. Live API keys are not needed.
+`verify` runs lint, Node tests, the production build, and checks for exposed secrets in the build and Git. The production preview uses a temporary local API and an in-memory account database. It tests offline recovery, registration, saved activity, and cross-tab logout.
+
+### Interface checks
+
+With Chrome installed and `npm run dev` running, open a second terminal.
+
+| Command | Coverage |
+| --- | --- |
+| `npm run test:browser` | Accounts, QR decoding, scanning, Academy, touch controls, and simulation |
+| `npm run test:layouts` | Routes and Academy activities at widths from 320 to 1920 pixels |
+| `npm run test:report` | Report layout, accessibility, and local-only example scans |
+| `node check-language.cjs` | English and Nepali language switching and persistence |
+
+To include axe accessibility checks in the layout suite, set `AXE=true` before running it. In PowerShell, use `$env:AXE='true'`.
+
+## Deployment
+
+Run `npm run build` to produce `dist/`. Use `npm run preview` to inspect it locally. For separate development processes, use `npm run dev:local` for Vite and `npm run api` for the Node service.
+
+### Vercel setup
+
+**The default configuration supports guest access.** Accounts and Google sign-in need a separate persistent Node service for SQLite, OAuth state, and sessions. If that service is unavailable, the login page offers a retry or guest access.
+
+1. Select the repository root, Vite, and Node 24.x. Use `npm ci`, `npm run build`, and output directory `dist`.
+2. To enable the live inspection function, set `APP_ORIGIN` to the exact public HTTPS frontend origin. Configure only the reputation keys you use.
+3. For accounts, run `npm run api` on a persistent host with `NODE_ENV=production`, the frontend `APP_ORIGIN`, and any Google credentials. Mount a private, backed-up volume at `server/data/`. Put an HTTPS reverse proxy in front of the loopback listener.
+4. Replace the sample origin below with your trusted API origin. Review the generated `vercel.json` before publishing.
+
+```sh
+npm run vercel:config -- https://api.example.org
+```
+
+Run `npm run vercel:config` without arguments to restore guest-only routing. The generator reads [public/_headers](public/_headers). Keep the frontend callback URL registered with Google and forward the original Origin header and cookies through the proxy.
+
+Before public use, restrict outbound network access, block private services and metadata endpoints, disable callback query and request-body logging, and enforce shared quotas at the gateway. Use one account service process until session state is shared. Verify deep links, API routes, session cookies, and OAuth callbacks on the target host.
+
+## Security
+
+Read [SECURITY.md](SECURITY.md) for private reporting instructions and the [security audit report](SECURITY_AUDIT_REPORT.md) for test results, known limitations, and deployment checks. Use the simulation only with fictional data in an authorized training environment.

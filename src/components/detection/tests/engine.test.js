@@ -16,6 +16,18 @@ test('URL parsing, common country suffixes and query decoding', () => {
   assert.equal(parsed.path, '/class')
   assert.equal(parsed.query, 'a=hello there & a=2')
 })
+test('domain display respects multi-level education suffixes, hosting tenants and IPs', () => {
+  for (const [host, domain, subdomain] of [
+    ['www.nrb.org.np', 'nrb.org.np', 'www'],
+    ['portal.school.k12.ca.us', 'school.k12.ca.us', 'portal'],
+    ['docs.learner.github.io', 'learner.github.io', 'docs'],
+    ['127.0.0.1', '127.0.0.1', ''],
+  ]) {
+    const { parsed } = analyze('url', 'https://' + host + '/')
+    assert.equal(parsed.domain, domain)
+    assert.equal(parsed.subdomain, subdomain)
+  }
+})
 test('host deception and score cap', () => {
   assert.equal(
     check('url', 'http://paypal.com.evil.xyz', ['http', 'disguise', 'brand', 'suffix']).score,

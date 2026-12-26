@@ -1,6 +1,19 @@
+import { tr } from './i18n'
 import { useRef, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Search, History, GraduationCap, BookOpen, Sun, LockKeyhole, ArrowRight } from 'lucide-react'
+import {
+  Search,
+  Settings,
+  LayoutDashboard,
+  House,
+  MonitorPlay,
+  History,
+  GraduationCap,
+  BookOpen,
+  Sun,
+  LockKeyhole,
+  ArrowRight,
+} from 'lucide-react'
 
 export default function Commands({ tools, changePrivacy, theme, closeMenu }) {
   const dialog = useRef(null)
@@ -10,12 +23,19 @@ export default function Commands({ tools, changePrivacy, theme, closeMenu }) {
   const go = useNavigate()
   const choices = [
     ...tools.map(([path, title, Icon]) => ({ title: 'Scan ' + title, Icon, run: () => go(path) })),
-    { title: 'Scan history', Icon: History, run: () => go('/history') },
+    { title: 'Home', Icon: House, run: () => go('/') },
+    { title: 'Academy lessons', Icon: GraduationCap, run: () => go('/academy') },
+    { title: 'Academy quizzes', Icon: GraduationCap, run: () => go('/academy/quizzes') },
+    { title: 'Academy scenarios', Icon: GraduationCap, run: () => go('/academy/scenarios') },
+    { title: 'Simulation lab', Icon: MonitorPlay, run: () => go('/simulation') },
+    { title: 'Dashboard', Icon: LayoutDashboard, run: () => go('/dashboard') },
+    { title: 'Settings', Icon: Settings, run: () => go('/settings') },
+    { title: 'Activity history', Icon: History, run: () => go('/history') },
     { title: 'Practice', Icon: GraduationCap, run: () => go('/practice') },
     { title: 'Field guide', Icon: BookOpen, run: () => go('/notes') },
     { title: 'Switch theme', Icon: Sun, run: theme },
     { title: 'Toggle private mode', Icon: LockKeyhole, run: changePrivacy },
-  ].filter((item) => item.title.toLowerCase().includes(query.trim().toLowerCase()))
+  ].filter((item) => tr(item.title).toLowerCase().includes(query.trim().toLowerCase()))
   function show() {
     setIndex(0)
     setQuery('')
@@ -70,17 +90,17 @@ export default function Commands({ tools, changePrivacy, theme, closeMenu }) {
       <button
         className="command"
         aria-keyshortcuts="Control+k Meta+k"
-        title="Open commands (Ctrl or Command + K)"
+        title={tr('Open commands (Ctrl or Command + K)')}
         onClick={show}
       >
         <Search size={16} />
-        <span className="sr-only">Open commands </span>
-        <kbd>Ctrl K</kbd>
+        <span className="sr-only">{tr('Open commands')} </span>
+        <kbd>{tr('Ctrl K')}</kbd>
       </button>
       <dialog
         id="commands"
         ref={dialog}
-        aria-label="Commands"
+        aria-label={tr('Commands')}
         onClick={(e) => {
           if (e.target === e.currentTarget) e.currentTarget.close()
         }}
@@ -93,14 +113,14 @@ export default function Commands({ tools, changePrivacy, theme, closeMenu }) {
               value={query}
               onKeyDown={move}
               type="search"
-              placeholder="Find a tool or action…"
-              aria-label="Search commands"
+              placeholder={tr('Find a tool or action…')}
+              aria-label={tr('Search commands')}
               onChange={(e) => {
                 setQuery(e.target.value)
                 setIndex(0)
               }}
             />
-            <button onClick={() => dialog.current.close()}>Esc</button>
+            <button onClick={() => dialog.current.close()}>{tr('Esc')}</button>
           </div>
           <section>
             {choices.map(({ title, Icon }, i) => (
@@ -111,13 +131,13 @@ export default function Commands({ tools, changePrivacy, theme, closeMenu }) {
                 onClick={() => select(choices[i])}
               >
                 <Icon size={17} />
-                {title}
+                {tr(title)}
                 <ArrowRight size={15} />
               </button>
             ))}
-            {!choices.length && <p>No matching action.</p>}
+            {!choices.length && <p>{tr('No matching action.')}</p>}
           </section>
-          <p>Ctrl or ⌘ + K to open · / to focus the scanner</p>
+          <p>{tr('Ctrl or ⌘ + K to open · / to focus the scanner')}</p>
         </div>
       </dialog>
     </>

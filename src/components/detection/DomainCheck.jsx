@@ -1,3 +1,4 @@
+import { tr } from '../../i18n'
 import { useState } from 'react'
 import { Split, ChevronDown } from 'lucide-react'
 function compareHost(host, raw) {
@@ -13,10 +14,14 @@ function compareHost(host, raw) {
       throw Error()
     if (host === expected) return 'Exact hostname match. This does not verify the site owner.'
     if (host.endsWith('.' + expected))
-      return 'This host is a subdomain of ' + expected + '. Check who controls the subdomain.'
-    return 'Different hostname. The destination is ' + host + ', outside ' + expected + '.'
+      return (
+        tr('This host is a subdomain of') + ' ' + expected + tr('. Check who controls the subdomain.')
+      )
+    return (
+      tr('Different hostname. The destination is') + ' ' + host + tr(', outside') + ' ' + expected + '.'
+    )
   } catch {
-    return 'Enter a domain only, such as example.org.'
+    return 'Enter a domain only, such as www.paypal.com.'
   }
 }
 export default function DomainCheck({ parsed, network }) {
@@ -26,23 +31,26 @@ export default function DomainCheck({ parsed, network }) {
     <details className="compare">
       <summary>
         <Split size={17} />
-        Compare domains
+        {tr('Compare domains')}
         <ChevronDown size={16} />
       </summary>
-      <label htmlFor="expected">Which domain did you expect?</label>
+      <label htmlFor="expected">{tr('Which domain did you expect?')}</label>
       <input
         id="expected"
         value={value}
         spellCheck={false}
         autoComplete="off"
-        placeholder="example.org"
+        placeholder="www.paypal.com"
         maxLength={253}
         onChange={(e) => setValue(e.target.value)}
       />
       <p>
-        Checking against the {network?.finalUrl ? 'final' : 'submitted'} host <bdi>{host}</bdi>
+        {tr(
+          network?.finalUrl ? 'Checking against the final host' : 'Checking against the submitted host',
+        )}{' '}
+        <bdi>{host}</bdi>
       </p>
-      <p role="status">{compareHost(host, value)}</p>
+      <p role="status">{tr(compareHost(host, value))}</p>
     </details>
   )
 }

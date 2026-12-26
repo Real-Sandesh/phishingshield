@@ -37,15 +37,17 @@ test('history is redacted and malformed data is rejected', (t) => {
     else delete globalThis.localStorage
   })
   const r = analyze('url', 'https://sensitive.example/private?key=secret')
-  assert.equal(saveHistory([{ ...r, time: 1700000000000 }]), true)
+  assert.equal(saveHistory('alice', [{ ...r, time: 1700000000000 }]), true)
+  assert.deepEqual(readHistory(), [])
+  assert.equal(saveHistory(null, [r]), false)
   assert.deepEqual(Object.keys(JSON.parse(raw)[0]), ['time', 'type', 'ids'])
-  assert.equal(readHistory()[0].score, r.score)
+  assert.equal(readHistory('alice')[0].score, r.score)
   for (raw of [
     '{',
     '[{"time":1,"type":["url"],"ids":[]}]',
     '[{"time":1,"type":"email","ids":["constructor"]}]',
   ])
-    assert.deepEqual(readHistory(), [])
+    assert.deepEqual(readHistory('alice'), [])
 })
 test('sensitive and internal addresses are ineligible for external checks', () => {
   for (const address of [

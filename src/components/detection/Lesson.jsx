@@ -14,7 +14,7 @@ const lessons = {
         'The site owner can choose this prefix. A familiar name here can be misleading.',
       ],
       [
-        'verify.example',
+        'account-review.test',
         'Domain',
         'This is the domain you would visit. The word “bank” before it is just a subdomain.',
       ],
@@ -28,7 +28,7 @@ const lessons = {
       ['Support ', 'Display name', 'Anyone can set a familiar display name.'],
       ['<help@', 'Mailbox', 'A generic mailbox such as help does not verify the sender.'],
       [
-        'billing.example',
+        'billing.test',
         'Sender domain',
         'Compare this domain with the service you know. A matching From address alone cannot authenticate a sender.',
       ],
