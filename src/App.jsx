@@ -180,6 +180,20 @@ function Workspace({ auth, owner }) {
     document.documentElement.lang = language
     window.scrollTo(0, 0)
   }, [pathname, title, language])
+  const privacyControl = (
+    <button
+      className="privacy"
+      role="switch"
+      aria-checked={isPrivate}
+      aria-label={tr('Private mode')}
+      onClick={changePrivacy}
+      title={tr('Private mode disables live checks and scan history')}
+    >
+      <LockKeyhole />
+      <span>{tr('Private mode')}</span>
+      <i />
+    </button>
+  )
   const notes = <Handbook {...{ isPrivate, changePrivacy }} />
   return (
     <div className={'site ' + (light ? 'light' : 'dark')}>
@@ -213,6 +227,7 @@ function Workspace({ auth, owner }) {
             <Link className="mobileSettings" to="/settings" onClick={() => setOpen(false)}>
               {tr('Settings')}
             </Link>
+            {!scanner && privacyControl}
             <div className="mobileLanguage">{languageControl}</div>
           </nav>
           <div className="controls">
@@ -232,18 +247,7 @@ function Workspace({ auth, owner }) {
             <Link className="icon-button gear" aria-label={tr('Settings')} to="/settings">
               <Settings />
             </Link>
-            <button
-              className="privacy"
-              role="switch"
-              aria-checked={isPrivate}
-              aria-label={tr('Private mode')}
-              onClick={changePrivacy}
-              title={tr('Private mode disables live checks and scan history')}
-            >
-              <LockKeyhole />
-              <span>{tr('Private mode')}</span>
-              <i />
-            </button>
+            {privacyControl}
             <div className="headerAuth">
               {languageControl}
               <AccountLink user={user} close={() => setOpen(false)} />
@@ -274,6 +278,7 @@ function Workspace({ auth, owner }) {
             <p>{tr(subheading)}</p>
           </div>
         )}
+        {scanner && privacyControl}
         {scanner && (
           <nav className="tabs" aria-label={tr('Scan type')}>
             {tools.map(([to, label, Icon]) => (

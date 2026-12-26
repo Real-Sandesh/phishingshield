@@ -640,6 +640,10 @@ dialog::backdrop {
     display: none;
   }
 }
+header nav > .privacy,
+.workspace > .privacy {
+  display: none;
+}
 @media (max-width: 680px) {
   .wide,
   .wrap {
@@ -664,13 +668,20 @@ dialog::backdrop {
     height: 44px;
     min-width: 40px;
   }
-  .privacy {
+  .controls > .privacy {
+    display: none;
+  }
+  header nav > .privacy,
+  .workspace > .privacy {
+    display: flex;
+    order: initial;
+    color: var(--muted);
     margin: 0;
     padding: 4px;
     gap: 5px;
   }
-  .privacy span {
-    display: none;
+  .workspace > .privacy {
+    margin: 0 4px 4px auto;
   }
   .privacy svg {
     display: block;
@@ -699,9 +710,8 @@ dialog::backdrop {
   }
 }
 @media (max-width: 360px) {
-  .privacy {
-    gap: 3px;
-    padding: 3px;
+  .bar {
+    width: calc(100% - 16px);
   }
   .brand {
     font-size: 15px;
@@ -959,18 +969,7 @@ main.inner:has(.authCard) {
     display: none;
   }
 }
-@media (max-width: 400px) {
-  .brand span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-  .brand img {
-    width: 32px;
-  }
-}
+
 
 .authCard .avatar {
   display: grid;

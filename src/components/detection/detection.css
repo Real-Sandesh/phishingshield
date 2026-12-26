@@ -701,11 +701,18 @@ dd {
   .samples {
     margin: 12px 0;
   }
+  .sampleHint {
+    padding-inline: 12px;
+  }
   .examples button {
     display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 4px 8px;
-    padding: 12px 0;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 8px;
+    padding: 14px 12px;
+  }
+  .examples .sample-name {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
   .examples .preview {
     grid-area: 2/1/3/3;
