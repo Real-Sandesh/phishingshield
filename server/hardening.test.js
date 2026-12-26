@@ -65,7 +65,7 @@ test('Image preflight rejects forged types, truncated headers and huge frames',(
 })
 test('Vercel generator validates the backend and preserves the OAuth callback path', () => {
   const guest = deploymentConfig()
-  assert.equal(guest.rewrites[0].destination, '/api/unavailable')
+  assert.equal(guest.rewrites[0].destination, '/api/cloud-auth?action=:path*')
   const hosted = deploymentConfig('https://api.example.org')
   assert.equal(hosted.rewrites[0].destination.replace(':path*', 'google/callback'),
     'https://api.example.org/api/auth/google/callback')
@@ -80,7 +80,7 @@ test('Vercel routing excludes APIs and files, and uses the static security polic
  const backend=auth.destination.startsWith('https://')?new URL(auth.destination).origin:undefined
  assert.deepEqual(config,deploymentConfig(backend))
  assert.equal(auth.source,'/api/auth/:path*')
- assert.match(auth.destination,/^(\/api\/unavailable|https:\/\/[^/]+\/api\/auth\/:path\*)$/)
+ assert.match(auth.destination,/^(\/api\/cloud-auth\?action=:path\*|https:\/\/[^/]+\/api\/auth\/:path\*)$/)
  assert.equal(config.outputDirectory,'dist')
  assert.equal(spa.destination,'/index.html')
  const pattern=new RegExp('^'+spa.source+'$')
@@ -93,7 +93,7 @@ test('Vercel HTTP functions fail closed without a backend and reject private des
  process.env.APP_ORIGIN=origin
  t.after(()=>{if(old===undefined)delete process.env.APP_ORIGIN;else process.env.APP_ORIGIN=old})
  const {default:check}=await import('../api/check-url.js')
- const {default:offline}=await import('../api/unavailable.js')
+ const {default:offline}=await import('../api/cloud-auth.js')
  const base=await bind(t,createServer(check))
  for(const invalid of ['', 'http://shield.example', 'https://shield.example/path']){
    process.env.APP_ORIGIN=invalid

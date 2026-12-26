@@ -169,7 +169,25 @@ Run `npm run build` to produce `dist/`. Use `npm run preview` to inspect it loca
 
 ### Vercel setup
 
-**The default configuration supports guest access.** Accounts and Google sign-in need a separate persistent Node service for SQLite, OAuth state, and sessions. If that service is unavailable, the login page offers a retry or guest access.
+The default Vercel function uses Supabase Auth. Without its environment variables the website stays in guest mode. Local development continues to use SQLite. Local accounts and saved browser activity do not transfer to Supabase.
+
+1. Create a [Supabase project](https://supabase.com/dashboard). Enable email sign-in and email confirmation. In Authentication → URL Configuration, set Site URL to `https://getphishingshield.vercel.app` and allow the exact redirect `https://getphishingshield.vercel.app/api/auth/google/callback`. Both email confirmation and Google use this route. Open email links in the same browser that started registration.
+2. For public email registration configure [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp). The default email service only sends to project team members.
+3. For [Google sign-in](https://supabase.com/docs/guides/auth/social-sign-in/auth-google), add the callback displayed by Supabase (`https://<project-ref>.supabase.co/auth/v1/callback`) to the Google web client's authorized redirect URIs. Enter the Google client ID and secret in the Supabase Google provider settings and enable it.
+4. In Vercel → Project → Settings → Environment Variables, add these values for Production. Do not use a trailing slash on either origin.
+
+| Variable | Value |
+| --- | --- |
+| APP_ORIGIN | https://getphishingshield.vercel.app |
+| SUPABASE_URL | Project URL from Supabase Connect |
+| SUPABASE_PUBLISHABLE_KEY | Publishable key from Supabase API Keys, starting with `sb_publishable_` |
+| SUPABASE_GOOGLE_ENABLED | `true` only after step 3 |
+
+5. Deploy the updated repository with Node 24.x and Vite. Redeploy after changing environment variables. Check `/api/auth/session` in a private window for HTTP 200 with `emailAuth: true` and a null user. Then test registration, confirmation, login, profile editing, refresh, logout and Google on `/login`. A guest response alone does not verify the credentials.
+
+Keep keys out of Git, screenshots and chat. Never use a service role key or database password here. Do not prefix these settings with `VITE_`. Run `npm run verify` before pushing. The server stores session tokens in secure HTTP-only cookies. Supabase controls session lifetimes. Profiles use Auth metadata and require no public database tables.
+
+### Alternative deployment with a persistent SQLite API
 
 1. Select the repository root, Vite, and Node 24.x. Use `npm ci`, `npm run build`, and output directory `dist`.
 2. To enable the live inspection function, set `APP_ORIGIN` to the exact public HTTPS frontend origin. Configure only the reputation keys you use.
@@ -180,7 +198,7 @@ Run `npm run build` to produce `dist/`. Use `npm run preview` to inspect it loca
 npm run vercel:config -- https://api.example.org
 ```
 
-Run `npm run vercel:config` without arguments to restore guest-only routing. The generator reads [public/_headers](public/_headers). Keep the frontend callback URL registered with Google and forward the original Origin header and cookies through the proxy.
+Run `npm run vercel:config` without arguments to restore Supabase routing. The generator reads [public/_headers](public/_headers). For SQLite, keep the frontend callback URL registered with Google and forward the original Origin header and cookies through the proxy.
 
 Before public use, restrict outbound network access, block private services and metadata endpoints, disable callback query and request-body logging, and enforce shared quotas at the gateway. Use one account service process until session state is shared. Verify deep links, API routes, session cookies, and OAuth callbacks on the target host.
 

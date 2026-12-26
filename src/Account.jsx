@@ -47,6 +47,9 @@ export function AccountLink({ user, close }) {
 }
 
 const failures = {
+  confirmEmail: 'Check your email to confirm your account, then sign in.',
+  invalidEmail: 'Use a valid email and a password of 15 to 128 characters.',
+  emailCredentials: 'Incorrect email or password.',
   invalidProfile: 'Enter a name and a short introduction without control characters.',
   signedOut: 'Your session ended. Sign in again.',
   invalid: 'Use a valid username and a password of 15 to 128 characters.',
@@ -56,7 +59,7 @@ const failures = {
   forbidden: 'Open the site at its configured address and try again.',
   unavailable: 'Sign-in server unavailable.',
 }
-function LocalForm({ submit }) {
+function LocalForm({ submit, email }) {
   const [register, setRegister] = useState(false)
   const [visible, show] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -78,20 +81,21 @@ function LocalForm({ submit }) {
   return (
     <>
       <form className="credentials" onSubmit={send} method="post">
-        <label htmlFor="username">{tr('Username')}</label>
+        <label htmlFor="username">{tr(email ? 'Email' : 'Username')}</label>
         <input
           id="username"
           name="username"
           autoComplete="username"
           required
-          maxLength={32}
+          type={email ? 'email' : 'text'}
+          maxLength={email ? 254 : 32}
           minLength={3}
-          pattern="[a-zA-Z0-9_]{3,32}"
-          title={tr('3–32 letters, numbers or underscores')}
+          pattern={email ? undefined : '[a-zA-Z0-9_]{3,32}'}
+          title={email ? undefined : tr('3–32 letters, numbers or underscores')}
           autoCapitalize="none"
           spellCheck={false}
         />
-        {register && <small>{tr('3–32 letters, numbers or underscores')}</small>}
+        {register && !email && <small>{tr('3–32 letters, numbers or underscores')}</small>}
         <label htmlFor="password">{tr('Password')}</label>
         <div className="secretField">
           <input
@@ -279,7 +283,7 @@ function Profile({ user, submit, language, logout }) {
             {[
               [
                 tr('Sign-in method'),
-                user.provider === 'google' ? 'Google' : tr('Username and password'),
+                user.provider === 'google' ? 'Google' : tr(user.provider === 'email' ? 'Email and password' : 'Username and password'),
               ],
               [tr('Account created'), new Date(user.createdAt).toLocaleDateString(language)],
               [
@@ -289,7 +293,7 @@ function Profile({ user, submit, language, logout }) {
                   timeStyle: 'short',
                 }),
               ],
-              [tr('Total sign-ins'), user.loginCount],
+              ...(user.loginCount == null ? [] : [[tr('Total sign-ins'), user.loginCount]]),
             ].map(([label, value]) => (
               <div key={label}>
                 <dt>{label}</dt>
@@ -317,12 +321,12 @@ export default function Account({ account, error, logout, language, choose, subm
         <OfflineSignIn load={load} />
       ) : (
         <>
-          <GoogleAccess {...{ account, load }} />
+          {(!account.emailAuth || account.configured) && <GoogleAccess {...{ account, load }} />}
           {failed && (
             <p role="alert">{tr(failures[failed] || 'Sign-in failed or was cancelled. Try again.')}</p>
           )}
-          <div className="divider">{tr('or')}</div>
-          <LocalForm submit={submit} />
+          {(!account.emailAuth || account.configured) && <div className="divider">{tr('or')}</div>}
+          <LocalForm submit={submit} email={account.emailAuth} />
         </>
       )}
       {error && <p role="alert">{tr('Sign-out failed. Try again.')}</p>}

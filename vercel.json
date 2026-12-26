@@ -55,7 +55,7 @@
   "rewrites": [
     {
       "source": "/api/auth/:path*",
-      "destination": "/api/unavailable"
+      "destination": "/api/cloud-auth?action=:path*"
     },
     {
       "source": "/((?!api(?:/|$)|assets/|.*\\.[^/]+$).*)",

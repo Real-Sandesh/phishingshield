@@ -6,8 +6,14 @@ const privateValues=Object.entries(env).filter(([key,value])=>/KEY|TOKEN|SECRET|
 const git=(...args)=>execFileSync('git',args,{maxBuffer:128*1024*1024,stdio:['ignore','pipe','pipe']})
 const files=git('ls-files','--cached','--others','--exclude-standard','-z').toString().split('\0').filter(Boolean)
 const patterns=/-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----|GOCSPX-[\w-]{20,}|AIza[\w-]{35}|gh[pousr]_[A-Za-z0-9]{35,}|github_pat_[\w]{30,}|AKIA[A-Z0-9]{16}|(?:mongodb(?:\+srv)?|postgres(?:ql)?|mysql):\/\/[^/\s]+:[^/\s]+@|(?:SECRET|API_KEY|PASSWORD|TOKEN)[ \t]*=[ \t]*["']?(?!process\.env\.)[A-Za-z0-9_./+-]{20,}/i
+const supabaseKeys = /\b(?:sb_(?:secret|publishable)_|sbp_)[\w-]{20,}|\beyJ[\w-]{12,}\.eyJ[\w-]{20,}\.[\w-]{20,}/
 let hits=0
 function check(name,body,where){
+ if(!body.includes(0) && supabaseKeys.test(body.toString())){
+   console.error('Review possible key in '+where+' file '+name)
+   hits++
+   return
+ }
  if(/(^|\/)(\.env(?!\.example$)(?:\..*)?|[^/]+\.(?:key|pem|sqlite.*|db|p12|pfx|jks|keystore|bak|dump)|client_secret.*\.json|[^/]*credentials[^/]*\.json)$/i.test(name)||privateValues.some(v=>body.includes(v))||(!body.includes(0)&&patterns.test(body.toString()))){
  console.error('Review '+where+' file '+name)
  hits++

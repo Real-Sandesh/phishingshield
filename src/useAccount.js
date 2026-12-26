@@ -76,7 +76,7 @@ export function useAccount() {
       })
       const data = await r.json()
       if (!r.ok) {
-        if (data.error === 'signedOut') set({ user: null, configured: account?.configured })
+        if (data.error === 'signedOut') set({ user: null, configured: account?.configured, emailAuth: account?.emailAuth })
         return data.error || 'unavailable'
       }
       set(data)

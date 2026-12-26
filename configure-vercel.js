@@ -31,7 +31,7 @@ export function deploymentConfig(backend) {
       { source: '/assets/(.*)', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
     ],
     rewrites: [
-      { source: '/api/auth/:path*', destination: backend ? backend + '/api/auth/:path*' : '/api/unavailable' },
+      { source: '/api/auth/:path*', destination: backend ? backend + '/api/auth/:path*' : '/api/cloud-auth?action=:path*' },
       { source: '/((?!api(?:/|$)|assets/|.*\\.[^/]+$).*)', destination: '/index.html' },
     ],
   }
