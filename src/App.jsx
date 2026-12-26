@@ -74,12 +74,7 @@ function Workspace({ auth, owner }) {
   const user = auth.account?.user
   const [labStats, setLabStats] = useState({ attempts: 0, correct: 0 })
   const [open, setOpen] = useState(false)
-  const actions = (
-    <>
-      <Language {...{ language, choose }} />
-      <AccountLink user={user} close={() => setOpen(false)} />
-    </>
-  )
+  const languageControl = <Language {...{ language, choose }} />
   const { pathname: pathName } = useLocation()
   const pathname = pathName.toLowerCase().replace(/\/+$/, '') || '/'
   useEffect(()=>{
@@ -195,7 +190,7 @@ function Workspace({ auth, owner }) {
         <div className="wide bar">
           <Link to="/" onClick={() => setOpen(false)} className="brand">
             <img src="/phishingshield.svg" alt="" width="31" />
-            {tr('PhishingShield')}
+            <span>{tr('PhishingShield')}</span>
           </Link>
           <nav className={open ? 'shown' : ''} aria-label={tr('Main')} id="navigation">
             {navigation.map(([to, text]) => (
@@ -218,7 +213,7 @@ function Workspace({ auth, owner }) {
             <Link className="mobileSettings" to="/settings" onClick={() => setOpen(false)}>
               {tr('Settings')}
             </Link>
-            <div className="mobileAuth">{actions}</div>
+            <div className="mobileLanguage">{languageControl}</div>
           </nav>
           <div className="controls">
             <Commands
@@ -249,7 +244,10 @@ function Workspace({ auth, owner }) {
               <span>{tr('Private mode')}</span>
               <i />
             </button>
-            <div className="desktopAuth">{actions}</div>
+            <div className="headerAuth">
+              {languageControl}
+              <AccountLink user={user} close={() => setOpen(false)} />
+            </div>
             <button
               className="menu icon-button"
               aria-expanded={open}
